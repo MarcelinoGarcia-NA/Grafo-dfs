@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Busca em Profundidade (DFS) - Visualização</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #03000067;
+      text-align: center;
+    }
+    canvas {
+      border: 1px solid #333;
+      background: white;
+      margin-top: 10px;
+    }
+    h2 { color: #003366; }
+    button {
+      margin: 10px;
+      padding: 8px 16px;
+      font-size: 14px;
+      background-color: #3182ce;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { background-color: #2b6cb0; }
+  </style>
+</head>
+<body>
+  <h2>Visualização da Busca em Profundidade (DFS)</h2>
+  <canvas id="mapa" width="900" height="500"></canvas>
+  <br>
+  <button onclick="g.dfs('J')">Executar DFS a partir de A</button>
+  <h1>Algoritmos e Estrutura de Dados II</h1>
+
+  <script>
+    class Grafo {
+      constructor(ctx) {
+        this.ctx = ctx;
+        this.vertices = {};
+        this.arestas = [];
+      }
+
+      adicionarVertice(v) {
+        this.vertices[v] = { 
+          x: Math.random() * 850 + 25, 
+          y: Math.random() * 450 + 25 
+        };
+        this.desenhar();
+      }
+
+      adicionarAresta(v1, v2) {
+        if (this.vertices[v1] && this.vertices[v2]) {
+          this.arestas.push([v1, v2]);
+          this.desenhar();
+        }
+      }
+
+      vizinhos(v) {
+        return this.arestas
+          .filter(([a, b]) => a === v || b === v)
+          .map(([a, b]) => (a === v ? b : a));
+      }
+
+      desenhar(caminho = [], atual = null) {
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, 900, 500);
+
+        // Arestas (cinza)
+        ctx.strokeStyle = "#999";
+        ctx.lineWidth = 2;
+        this.arestas.forEach(([v1, v2]) => {
+          const a = this.vertices[v1];
+          const b = this.vertices[v2];
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        });
+
+        // Arestas do caminho DFS (vermelho)
+        ctx.strokeStyle = "red";
+        ctx.lineWidth = 3;
+        for (let i = 0; i < caminho.length - 1; i++) {
+          const a = this.vertices[caminho[i]];
+          const b = this.vertices[caminho[i + 1]];
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+
+        // Vértices
+        for (const v in this.vertices) {
+          const { x, y } = this.vertices[v];
+          ctx.beginPath();
+          ctx.arc(x, y, 18, 0, 2 * Math.PI);
+          ctx.fillStyle = caminho.includes(v) ? "#f56565" : "#4299e1";
+          if (v === atual) ctx.fillStyle = "#48bb78"; // vértice atual
+          ctx.fill();
+          ctx.strokeStyle = "#1a365d";
+          ctx.stroke();
+          ctx.fillStyle = "white";
+          ctx.font = "bold 14px Arial";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(v, x, y);
+        }
+      }
+
+      async dfs(inicio) {
+        const visitados = new Set();
+        const caminho = [];
+
+        const visitar = async (v) => {
+          visitados.add(v);
+          caminho.push(v);
+          this.desenhar(caminho, v);
+          await new Promise(r => setTimeout(r, 1200)); // pausa visual
+
+          for (const viz of this.vizinhos(v)) {
+            if (!visitados.has(viz)) {
+              await visitar(viz);
+              caminho.push(v); // volta para o anterior (visual)
+              this.desenhar(caminho, v);
+              await new Promise(r => setTimeout(r, 400));
+            }
+          }
+        };
+
+        await visitar(inicio);
+      }
+    }
+
+    // ===== CRIAÇÃO DO GRAFO =====
+    const canvas = document.getElementById('mapa');
+    const g = new Grafo(canvas.getContext('2d'));
+   
+  </script>
+</body>
+</html>
